@@ -709,7 +709,7 @@ export function WorkoutMenusPanel({
 
       {showCreate &&
         createPortal(
-          <div className="fixed inset-0 z-[230] flex items-start justify-center bg-black/55 px-4 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:items-center sm:p-4">
+          <div className="fixed inset-0 z-[260] flex items-start justify-center bg-black/55 px-4 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:items-center sm:p-4">
             <div
               role="dialog"
               className="flex max-h-[min(92dvh,100%)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-bg-card"
@@ -908,7 +908,7 @@ export function WorkoutMenusPanel({
 
       {renaming &&
         createPortal(
-          <div className="fixed inset-0 z-[230] flex items-center justify-center bg-black/55 p-4">
+          <div className="fixed inset-0 z-[260] flex items-center justify-center bg-black/55 p-4">
             <div
               role="dialog"
               className="w-full max-w-sm rounded-2xl border border-border bg-bg-card p-4"
@@ -949,38 +949,41 @@ export function WorkoutMenusPanel({
           document.body,
         )}
 
-      {pendingDelete && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/55 p-4">
-          <div
-            role="dialog"
-            className="w-full max-w-sm rounded-2xl border border-border bg-bg-card p-4"
-          >
-            <h3 className="text-sm font-bold text-accent-light">刪除菜單？</h3>
-            <p className="mt-2 text-sm text-text-muted">
-              確定要刪除「{pendingDelete.name}」嗎？此動作無法復原。
-            </p>
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingDelete(null)}
-                className="min-h-[44px] flex-1 rounded-xl border border-border bg-bg-elevated text-sm"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void onDelete(pendingDelete.id);
-                  setPendingDelete(null);
-                }}
-                className="min-h-[44px] flex-1 rounded-xl bg-danger text-sm font-bold text-white"
-              >
-                確認刪除
-              </button>
+      {pendingDelete &&
+        createPortal(
+          <div className="fixed inset-0 z-[260] flex items-center justify-center bg-black/55 p-4">
+            <div
+              role="dialog"
+              className="w-full max-w-sm rounded-2xl border border-border bg-bg-card p-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-sm font-bold text-accent-light">刪除菜單？</h3>
+              <p className="mt-2 text-sm text-text-muted">
+                確定要刪除「{pendingDelete.name}」嗎？此動作無法復原。
+              </p>
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingDelete(null)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-border bg-bg-elevated text-sm"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void onDelete(pendingDelete.id);
+                    setPendingDelete(null);
+                  }}
+                  className="min-h-[44px] flex-1 rounded-xl bg-danger text-sm font-bold text-white"
+                >
+                  確認刪除
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

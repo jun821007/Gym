@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Card } from "@/components/ui/Card";
 import {
   collectWorkoutCategories,
@@ -327,200 +328,209 @@ export function FavoriteWorkoutsPanel({
         </Card>
       )}
 
-      {pending && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/55 p-4">
-          <div
-            role="dialog"
-            className="w-full max-w-sm rounded-2xl border border-border bg-bg-card p-4"
-          >
-            <h3 className="text-sm font-bold text-accent-light">刪除常用訓練？</h3>
-            <p className="mt-2 text-sm text-text-muted">
-              確定要刪除「{pending.name}」嗎？此動作無法復原。
-            </p>
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingDeleteId(null)}
-                className="min-h-[44px] flex-1 rounded-xl border border-border bg-bg-elevated text-sm"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void onDelete(pending.id);
-                  setPendingDeleteId(null);
-                  if (selectedId === pending.id) setSelectedId("");
-                }}
-                className="min-h-[44px] flex-1 rounded-xl bg-danger text-sm font-bold text-white"
-              >
-                確認刪除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showCreate && (
-        <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/55 p-4">
-          <div
-            role="dialog"
-            className="w-full max-w-sm rounded-2xl border border-border bg-bg-card p-4"
-          >
-            <h3 className="text-sm font-bold text-accent-light">新增常用動作</h3>
-            <div className="mt-3 space-y-2">
-              <label className="block text-xs text-text-muted">
-                動作名稱
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
-                  placeholder="例如：硬舉"
-                />
-              </label>
-              <label className="block text-xs text-text-muted">
-                分類
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
+      {pending &&
+        createPortal(
+          <div className="fixed inset-0 z-[260] flex items-center justify-center bg-black/55 p-4">
+            <div
+              role="dialog"
+              className="w-full max-w-sm rounded-2xl border border-border bg-bg-card p-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-sm font-bold text-accent-light">刪除常用訓練？</h3>
+              <p className="mt-2 text-sm text-text-muted">
+                確定要刪除「{pending.name}」嗎？此動作無法復原。
+              </p>
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingDeleteId(null)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-border bg-bg-elevated text-sm"
                 >
-                  {categorySelectOptions.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {newCategory === "__custom__" && (
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void onDelete(pending.id);
+                    setPendingDeleteId(null);
+                    if (selectedId === pending.id) setSelectedId("");
+                  }}
+                  className="min-h-[44px] flex-1 rounded-xl bg-danger text-sm font-bold text-white"
+                >
+                  確認刪除
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {showCreate &&
+        createPortal(
+          <div className="fixed inset-0 z-[260] flex items-center justify-center bg-black/55 p-4">
+            <div
+              role="dialog"
+              className="w-full max-w-sm rounded-2xl border border-border bg-bg-card p-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-sm font-bold text-accent-light">新增常用動作</h3>
+              <div className="mt-3 space-y-2">
                 <label className="block text-xs text-text-muted">
-                  新分類名稱
+                  動作名稱
                   <input
                     type="text"
-                    value={customCategory}
-                    onChange={(e) => setCustomCategory(e.target.value)}
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
                     className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
-                    placeholder="例如：臀部"
+                    placeholder="例如：硬舉"
                   />
                 </label>
-              )}
-              <label className="block text-xs text-text-muted">
-                負載類型
-                <select
-                  value={newLoadType}
-                  onChange={(e) => setNewLoadType(e.target.value as WorkoutLoadType)}
-                  className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
-                >
-                  {LOAD_TYPE_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                disabled={creating}
-                onClick={() => setShowCreate(false)}
-                className="min-h-[44px] flex-1 rounded-xl border border-border bg-bg-elevated text-sm"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                disabled={creating}
-                onClick={() => void submitCreate()}
-                className="min-h-[44px] flex-1 rounded-xl bg-accent text-sm font-bold text-bg-app disabled:opacity-50"
-              >
-                {creating ? "新增中…" : "確認新增"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {editing && (
-        <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/55 p-4">
-          <div
-            role="dialog"
-            className="w-full max-w-sm rounded-2xl border border-border bg-bg-card p-4"
-          >
-            <h3 className="text-sm font-bold text-accent-light">編輯常用動作</h3>
-            <div className="mt-3 space-y-2">
-              <label className="block text-xs text-text-muted">
-                動作名稱
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
-                />
-              </label>
-              <label className="block text-xs text-text-muted">
-                分類
-                <select
-                  value={editCategory}
-                  onChange={(e) => setEditCategory(e.target.value)}
-                  className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
-                >
-                  {categorySelectOptions.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {editCategory === "__custom__" && (
                 <label className="block text-xs text-text-muted">
-                  分類名稱
+                  分類
+                  <select
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
+                  >
+                    {categorySelectOptions.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {newCategory === "__custom__" && (
+                  <label className="block text-xs text-text-muted">
+                    新分類名稱
+                    <input
+                      type="text"
+                      value={customCategory}
+                      onChange={(e) => setCustomCategory(e.target.value)}
+                      className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
+                      placeholder="例如：臀部"
+                    />
+                  </label>
+                )}
+                <label className="block text-xs text-text-muted">
+                  負載類型
+                  <select
+                    value={newLoadType}
+                    onChange={(e) => setNewLoadType(e.target.value as WorkoutLoadType)}
+                    className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
+                  >
+                    {LOAD_TYPE_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  disabled={creating}
+                  onClick={() => setShowCreate(false)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-border bg-bg-elevated text-sm"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  disabled={creating}
+                  onClick={() => void submitCreate()}
+                  className="min-h-[44px] flex-1 rounded-xl bg-accent text-sm font-bold text-bg-app disabled:opacity-50"
+                >
+                  {creating ? "新增中…" : "確認新增"}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {editing &&
+        createPortal(
+          <div className="fixed inset-0 z-[260] flex items-center justify-center bg-black/55 p-4">
+            <div
+              role="dialog"
+              className="w-full max-w-sm rounded-2xl border border-border bg-bg-card p-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-sm font-bold text-accent-light">編輯常用動作</h3>
+              <div className="mt-3 space-y-2">
+                <label className="block text-xs text-text-muted">
+                  動作名稱
                   <input
                     type="text"
-                    value={editCustomCategory}
-                    onChange={(e) => setEditCustomCategory(e.target.value)}
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
                     className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
-                    placeholder="例如：核心"
                   />
                 </label>
-              )}
-              <label className="block text-xs text-text-muted">
-                負載類型
-                <select
-                  value={editLoadType}
-                  onChange={(e) => setEditLoadType(e.target.value as WorkoutLoadType)}
-                  className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
+                <label className="block text-xs text-text-muted">
+                  分類
+                  <select
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                    className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
+                  >
+                    {categorySelectOptions.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {editCategory === "__custom__" && (
+                  <label className="block text-xs text-text-muted">
+                    分類名稱
+                    <input
+                      type="text"
+                      value={editCustomCategory}
+                      onChange={(e) => setEditCustomCategory(e.target.value)}
+                      className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
+                      placeholder="例如：核心"
+                    />
+                  </label>
+                )}
+                <label className="block text-xs text-text-muted">
+                  負載類型
+                  <select
+                    value={editLoadType}
+                    onChange={(e) => setEditLoadType(e.target.value as WorkoutLoadType)}
+                    className="mt-1 min-h-[40px] w-full rounded-lg border border-border bg-bg-app px-2 text-sm"
+                  >
+                    {LOAD_TYPE_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  disabled={savingEdit}
+                  onClick={() => setEditing(null)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-border bg-bg-elevated text-sm"
                 >
-                  {LOAD_TYPE_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  取消
+                </button>
+                <button
+                  type="button"
+                  disabled={savingEdit}
+                  onClick={() => void submitEdit()}
+                  className="min-h-[44px] flex-1 rounded-xl bg-accent text-sm font-bold text-bg-app disabled:opacity-50"
+                >
+                  {savingEdit ? "儲存中…" : "儲存"}
+                </button>
+              </div>
             </div>
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                disabled={savingEdit}
-                onClick={() => setEditing(null)}
-                className="min-h-[44px] flex-1 rounded-xl border border-border bg-bg-elevated text-sm"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                disabled={savingEdit}
-                onClick={() => void submitEdit()}
-                className="min-h-[44px] flex-1 rounded-xl bg-accent text-sm font-bold text-bg-app disabled:opacity-50"
-              >
-                {savingEdit ? "儲存中…" : "儲存"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
