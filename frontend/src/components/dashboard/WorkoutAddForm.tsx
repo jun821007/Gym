@@ -528,7 +528,7 @@ export function WorkoutAddForm({
             </div>
             {queueMode && (
               <p className="text-[11px] text-text-muted">
-                做完一組按「打勾」；次數可改，空白則用帶入值。全部打勾後自動入庫並進下一動。
+                做完一組點次數右側口字格打勾；次數可改，空白則用帶入值。全部打勾後自動入庫並進下一動。
               </p>
             )}
             {setRows.map((row, i) => (
@@ -544,24 +544,8 @@ export function WorkoutAddForm({
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-accent-light">
                     第 {i + 1} 組
-                    {queueMode && setChecked[i] ? " ✓" : ""}
                   </p>
                   <div className="flex items-center gap-2">
-                    {queueMode && (
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => toggleSetChecked(i)}
-                        className={cn(
-                          "rounded-lg border px-2 py-0.5 text-xs font-semibold",
-                          setChecked[i]
-                            ? "border-accent bg-accent/20 text-accent-light"
-                            : "border-border text-text-muted",
-                        )}
-                      >
-                        {setChecked[i] ? "已打勾" : "打勾"}
-                      </button>
-                    )}
                     {i < setRows.length - 1 && (
                       <>
                         <button
@@ -601,7 +585,16 @@ export function WorkoutAddForm({
                     )}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div
+                  className={cn(
+                    "grid items-end gap-2",
+                    queueMode
+                      ? needsSetWeightInput(loadType)
+                        ? "grid-cols-[1fr_1fr_auto]"
+                        : "grid-cols-[1fr_auto]"
+                      : "grid-cols-2",
+                  )}
+                >
                   {needsSetWeightInput(loadType) && (
                     <label className="text-xs text-text-muted">
                       {loadType === "unilateral"
@@ -634,7 +627,7 @@ export function WorkoutAddForm({
                       />
                     </label>
                   )}
-                  <label className="text-xs text-text-muted">
+                  <label className="min-w-0 text-xs text-text-muted">
                     次數
                     <input
                       type="text"
@@ -651,6 +644,25 @@ export function WorkoutAddForm({
                       placeholder="10"
                     />
                   </label>
+                  {queueMode && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => toggleSetChecked(i)}
+                      aria-label={
+                        setChecked[i] ? `取消第 ${i + 1} 組打勾` : `打勾第 ${i + 1} 組`
+                      }
+                      aria-pressed={setChecked[i]}
+                      className={cn(
+                        "mb-0 flex h-10 w-10 shrink-0 items-center justify-center rounded-md border-2 text-base font-bold leading-none disabled:opacity-40",
+                        setChecked[i]
+                          ? "border-accent bg-accent/25 text-accent-light"
+                          : "border-border bg-bg-app text-transparent",
+                      )}
+                    >
+                      ✓
+                    </button>
+                  )}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(

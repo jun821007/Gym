@@ -1,11 +1,15 @@
 (function () {
   "use strict";
 
+  /** PWA 螢幕與 layout viewport 落差；上限避免首屏誤算撐出大塊假留白 */
+  var GAP_MAX_PX = 48;
+
   function layoutScreenGap(viewportHeight) {
     if (!window.matchMedia("(display-mode: standalone)").matches) return 0;
-    var screenH = Math.max(window.screen.width, window.screen.height);
-    if (viewportHeight < screenH * 0.8) return 0;
-    return Math.max(0, Math.round(screenH - viewportHeight));
+    var screenH = Math.max(window.screen.width || 0, window.screen.height || 0);
+    if (!screenH || viewportHeight < screenH * 0.8) return 0;
+    var gap = Math.max(0, Math.round(screenH - viewportHeight));
+    return Math.min(gap, GAP_MAX_PX);
   }
 
   function apply() {
@@ -14,9 +18,23 @@
     var top = vv ? vv.offsetTop : 0;
     var gap = layoutScreenGap(h);
 
-    document.documentElement.style.setProperty("--app-vv-offset-top", top + "px");
-    document.documentElement.style.setProperty("--app-layout-screen-gap", gap + "px");
+    document.documentElement.style.setProperty(
+      "--app-vv-offset-top",
+      top + "px",
+    );
+    document.documentElement.style.setProperty(
+      "--app-layout-screen-gap",
+      gap + "px",
+    );
     document.documentElement.style.setProperty("--app-height", h + "px");
+
+    // 清掉舊版 height-lock 可能殘留在 inline style 的高度，避免 body 被鎖成錯的 vv
+    if (document.documentElement.style.height) {
+      document.documentElement.style.height = "";
+    }
+    if (document.body && document.body.style.height) {
+      document.body.style.height = "";
+    }
   }
 
   apply();
@@ -26,6 +44,10 @@
     setTimeout(apply, 350);
   });
   window.addEventListener("pageshow", apply);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") apply();
+  });
+  window.addEventListener("gym-layout-reflow", apply);
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", apply);
     window.visualViewport.addEventListener("scroll", apply);

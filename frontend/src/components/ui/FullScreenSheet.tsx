@@ -26,8 +26,14 @@ export function FullScreenSheet({
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    window.dispatchEvent(new Event("gym-layout-reflow"));
     return () => {
       document.body.style.overflow = prev;
+      // 關閉全屏後重算 vv／screen-gap，消掉首屏誤算造成的底欄假留白
+      window.dispatchEvent(new Event("gym-layout-reflow"));
+      requestAnimationFrame(() => {
+        window.dispatchEvent(new Event("gym-layout-reflow"));
+      });
     };
   }, [open]);
 

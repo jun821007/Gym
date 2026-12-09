@@ -24,7 +24,10 @@ export function AppBottomBar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    window.dispatchEvent(new Event("gym-layout-reflow"));
+  }, []);
 
   const bar = (
     <footer className="app-bottom-bar">

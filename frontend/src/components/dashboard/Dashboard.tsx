@@ -188,6 +188,11 @@ export function Dashboard({
   }, [refreshData, supabase, userId, onProfilePersist]);
 
   useEffect(() => {
+    if (dataLoading) return;
+    window.dispatchEvent(new Event("gym-layout-reflow"));
+  }, [dataLoading]);
+
+  useEffect(() => {
     if (tab !== "dungeon") return;
     void refreshData();
   }, [tab, refreshData]);
@@ -572,8 +577,12 @@ export function Dashboard({
 
   if (dataLoading) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center text-text-muted">
-        同步資料中…
+      <div className="app-shell">
+        <div className="app-scroll px-4 pt-2">
+          <div className="flex min-h-[50dvh] items-center justify-center text-text-muted">
+            同步資料中…
+          </div>
+        </div>
       </div>
     );
   }
