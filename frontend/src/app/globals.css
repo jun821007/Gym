@@ -17,15 +17,11 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --app-layout-screen-gap: 0px;
-  /* 視覺底欄只留 44px（改完 ee20399 鎖 100dvh 後，safe-area 同色塊會看起來「整條變高」） */
   --tab-bar-content-height: 44px;
-  --tab-bar-height: var(--tab-bar-content-height);
-  /* 內容捲動仍避開 Home 條；底欄本身不再墊 safe-area */
-  --tab-bar-scroll-pad: calc(
-    var(--tab-bar-content-height) + var(--safe-bottom)
-  );
+  /* 復原「全面檢查」前勇者資訊／食堂的底欄高度算法 */
+  --tab-bar-height: calc(var(--tab-bar-content-height) + var(--safe-bottom));
   --fab-offset: calc(
-    var(--tab-bar-scroll-pad) + var(--app-layout-screen-gap, 0px) + 0.65rem
+    var(--tab-bar-height) + var(--app-layout-screen-gap, 0px) + 0.65rem
   );
   --pixel-xs: 11px;
   --pixel-sm: 13px;
@@ -70,25 +66,23 @@
 }
 
 /*
-  根因：先前 html/body 可捲、shell 只有 min-height，內容會把整頁撐高；
-  底欄 fixed 貼視窗底，中間就出現「假留白」。開 FullScreenSheet 會把
-  body overflow 鎖住，所以帶入後暫時正常——這裡改成一開始就鎖死視窗。
+  撤銷「全面檢查」時的 100dvh 鎖定：那會讓勇者資訊／食堂本來正常的底欄變高。
+  地下城假留白靠 .app-scroll display:block（勿 flex）處理，不要動全域 shell。
 */
 html {
-  height: 100%;
-  height: 100dvh;
   height: -webkit-fill-available;
-  overflow: hidden;
-  overscroll-behavior: none;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: visible;
   background: var(--bg-app);
 }
 
 body {
-  height: 100%;
-  height: 100dvh;
-  height: -webkit-fill-available;
-  margin: 0;
-  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
+  overflow-x: hidden;
+  overflow-y: visible;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -102,41 +96,34 @@ body {
 .app-shell {
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
-  height: 100%;
-  height: 100dvh;
-  height: -webkit-fill-available;
-  max-height: 100%;
-  max-height: 100dvh;
-  max-height: -webkit-fill-available;
-  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
   padding-top: var(--safe-top);
   background: var(--bg-app);
 }
 
 .app-scroll {
-  /* block + flex-basis:0：高度吃剩餘視窗，內容只在內部捲，不撐高 shell */
+  /* 地下城專用防護：勿 flex column，否則短頁 flex-1/mt-auto 會假留白 */
   display: block;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 0;
   width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  padding-bottom: var(--tab-bar-scroll-pad);
+  padding-bottom: var(--tab-bar-height);
 }
 
-/* 登入／載入等非 shell 全頁：body 已 overflow:hidden，自己負責捲動 */
 .app-page {
   box-sizing: border-box;
-  height: 100%;
-  height: 100dvh;
-  height: -webkit-fill-available;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
   background: var(--bg-app);
 }
 
@@ -158,23 +145,31 @@ body {
   z-index: 90;
   width: 100%;
   box-sizing: border-box;
-  /* 視覺高度只有 44px，貼螢幕底；不再用 safe-area／::after 把整條塗高 */
-  height: var(--tab-bar-content-height);
-  max-height: var(--tab-bar-content-height);
-  padding: 0;
+  min-height: var(--tab-bar-height);
+  height: auto;
+  padding-bottom: var(--safe-bottom);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  overflow: hidden;
   border-top: 1px solid var(--border);
   background: var(--bg-app);
 }
 
+/* iOS PWA：layout viewport 矮於螢幕時，只延伸背景、不抬高 icon */
+.app-bottom-bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--app-layout-screen-gap, 0px);
+  background: var(--bg-app);
+  pointer-events: none;
+}
+
 .app-bottom-bar:has(.app-bottom-bar-settings) {
   height: auto;
-  max-height: none;
-  overflow: visible;
-  padding-bottom: var(--safe-bottom);
+  min-height: var(--tab-bar-height);
 }
 
 .app-bottom-bar-settings {
@@ -185,25 +180,20 @@ body {
 
 .app-bottom-bar-row {
   display: flex;
-  box-sizing: border-box;
   height: var(--tab-bar-content-height);
-  max-height: var(--tab-bar-content-height);
-  flex: 0 0 var(--tab-bar-content-height);
+  flex-shrink: 0;
   align-items: center;
-  overflow: hidden;
 }
 
 .app-bottom-bar-row .app-tab-nav-bottom {
   flex: 1;
   min-width: 0;
-  height: 100%;
 }
 
 .app-bottom-bar-gear {
   flex: 0 0 3rem;
   width: 3rem;
   max-width: 3rem;
-  height: 100%;
 }
 
 .app-bottom-bar-gear--active {
@@ -216,8 +206,6 @@ body {
 
 .app-tab-nav-bottom {
   display: flex;
-  height: 100%;
-  align-items: stretch;
 }
 
 .app-tab-bottom-btn {
@@ -226,9 +214,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  height: 100%;
-  max-height: var(--tab-bar-content-height);
+  gap: 2px;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -241,13 +227,12 @@ body {
 }
 
 .app-tab-bottom-icon {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   line-height: 1;
 }
 
 .app-tab-bottom-label {
   white-space: nowrap;
-  line-height: 1;
 }
 
 .app-tab-bottom-btn--active {

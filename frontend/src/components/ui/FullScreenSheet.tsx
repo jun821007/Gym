@@ -24,12 +24,10 @@ export function FullScreenSheet({
 }: FullScreenSheetProps) {
   useEffect(() => {
     if (!open) return;
-    // body 已由 CSS overflow:hidden；這裡只觸發高度重算，避免殘留 inline overflow
-    document.body.style.removeProperty("overflow");
-    window.dispatchEvent(new Event("gym-layout-reflow"));
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.removeProperty("overflow");
-      window.dispatchEvent(new Event("gym-layout-reflow"));
+      document.body.style.overflow = prev;
     };
   }, [open]);
 
