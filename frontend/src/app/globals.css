@@ -99,10 +99,8 @@ body {
 }
 
 .app-scroll {
-  display: flex;
   flex: 1;
   min-height: 0;
-  flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;

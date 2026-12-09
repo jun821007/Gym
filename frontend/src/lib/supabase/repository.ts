@@ -323,8 +323,11 @@ export async function insertFavoriteWorkout(
     .select()
     .single();
 
-  // Migration 015 尚未套用時去掉 kind 重試
-  if (error?.message?.includes("kind")) {
+  // 僅在「kind 欄位不存在」時去掉 kind 重試；check constraint 失敗不可降級成 exercise
+  if (
+    error?.message &&
+    /column .*kind.* does not exist/i.test(error.message)
+  ) {
     const retry = await supabase
       .from("favorite_workouts")
       .insert(withCategory)

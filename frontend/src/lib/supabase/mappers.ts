@@ -114,7 +114,11 @@ export function rowToFavoriteWorkout(row: {
   exercises: FavoriteWorkout["exercises"];
 }): FavoriteWorkout {
   const kind =
-    row.kind === "menu" ? ("menu" as const) : ("exercise" as const);
+    row.kind === "menu"
+      ? ("menu" as const)
+      : row.kind === "collection"
+        ? ("collection" as const)
+        : ("exercise" as const);
   return {
     id: row.id,
     name: row.name,
