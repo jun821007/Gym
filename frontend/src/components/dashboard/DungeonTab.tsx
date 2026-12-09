@@ -694,7 +694,7 @@ export function DungeonTab({
 
   return (
     <div className="space-y-3 pb-2">
-      <div className="flex shrink-0 items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-bold text-accent-light">地下城</p>
           <p className="text-[11px] text-text-muted">
@@ -702,7 +702,7 @@ export function DungeonTab({
             {sessionDayKey !== calendarTodayKey ? "（04:00 前仍算昨天）" : ""}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex items-center gap-2">
           {onRefresh && (
             <button
               type="button"
@@ -735,6 +735,16 @@ export function DungeonTab({
           <div
             className="h-full rounded-full bg-accent transition-[width]"
             style={{ width: `${volumePct}%` }}
+          />
+        </div>
+        {/* 訓練量目標列固定顯示（勿只放收合清單內），對齊食堂／勇者資訊「一進頁就有內容密度」 */}
+        <div className="mt-2">
+          <WorkoutVolumeGoalBar
+            currentKg={todayVolume}
+            goalKg={volumeGoalKg}
+            suggestedKg={suggestedVolumeGoal}
+            hasUserGoal={hasUserVolumeGoal}
+            onGoalChange={onVolumeGoalChange}
           />
         </div>
       </div>
@@ -815,13 +825,6 @@ export function DungeonTab({
         </button>
         {todayListOpen && (
           <div className="mt-3">
-            <WorkoutVolumeGoalBar
-              currentKg={todayVolume}
-              goalKg={volumeGoalKg}
-              suggestedKg={suggestedVolumeGoal}
-              hasUserGoal={hasUserVolumeGoal}
-              onGoalChange={onVolumeGoalChange}
-            />
             {todayWorkouts.length === 0 ? (
               <p className="py-4 text-center text-sm text-text-muted">
                 請先登記今日動作，結算時會一併納入評分
