@@ -153,12 +153,15 @@ body {
   z-index: 90;
   width: 100%;
   box-sizing: border-box;
-  min-height: var(--tab-bar-height);
-  height: auto;
+  /* 列高固定 44；safe-area 只做底墊，禁止 min-height 把三個分頁一起撐高 */
+  height: var(--tab-bar-height);
+  max-height: var(--tab-bar-height);
+  padding: 0;
   padding-bottom: var(--safe-bottom);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  overflow: hidden;
   border-top: 1px solid var(--border);
   background: var(--bg-app);
 }
@@ -177,7 +180,8 @@ body {
 
 .app-bottom-bar:has(.app-bottom-bar-settings) {
   height: auto;
-  min-height: var(--tab-bar-height);
+  max-height: none;
+  overflow: visible;
 }
 
 .app-bottom-bar-settings {
@@ -188,20 +192,25 @@ body {
 
 .app-bottom-bar-row {
   display: flex;
+  box-sizing: border-box;
   height: var(--tab-bar-content-height);
-  flex-shrink: 0;
+  max-height: var(--tab-bar-content-height);
+  flex: 0 0 var(--tab-bar-content-height);
   align-items: center;
+  overflow: hidden;
 }
 
 .app-bottom-bar-row .app-tab-nav-bottom {
   flex: 1;
   min-width: 0;
+  height: 100%;
 }
 
 .app-bottom-bar-gear {
   flex: 0 0 3rem;
   width: 3rem;
   max-width: 3rem;
+  height: 100%;
 }
 
 .app-bottom-bar-gear--active {
@@ -214,6 +223,8 @@ body {
 
 .app-tab-nav-bottom {
   display: flex;
+  height: 100%;
+  align-items: stretch;
 }
 
 .app-tab-bottom-btn {
@@ -222,7 +233,9 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
+  height: 100%;
+  max-height: var(--tab-bar-content-height);
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -235,12 +248,13 @@ body {
 }
 
 .app-tab-bottom-icon {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   line-height: 1;
 }
 
 .app-tab-bottom-label {
   white-space: nowrap;
+  line-height: 1;
 }
 
 .app-tab-bottom-btn--active {
