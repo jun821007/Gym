@@ -18,7 +18,14 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --app-layout-screen-gap: 0px;
   --tab-bar-content-height: 44px;
-  --tab-bar-height: calc(var(--tab-bar-content-height) + var(--safe-bottom));
+  /*
+    完整 safe-area 會把三個分頁頂得太高（圖示離 Home 條一大截）。
+    底墊收斂，背景再用 ::after 補到真實 safe-area，避免點不到又不會「變高」。
+  */
+  --tab-bar-safe-pad: min(var(--safe-bottom), 10px);
+  --tab-bar-height: calc(
+    var(--tab-bar-content-height) + var(--tab-bar-safe-pad)
+  );
   --fab-offset: calc(
     var(--tab-bar-height) + var(--app-layout-screen-gap, 0px) + 0.65rem
   );
@@ -153,27 +160,29 @@ body {
   z-index: 90;
   width: 100%;
   box-sizing: border-box;
-  /* 列高固定 44；safe-area 只做底墊，禁止 min-height 把三個分頁一起撐高 */
+  /* 列高固定 44 + 收斂底墊；完整 safe-area 改由 ::after 補背景 */
   height: var(--tab-bar-height);
   max-height: var(--tab-bar-height);
   padding: 0;
-  padding-bottom: var(--safe-bottom);
+  padding-bottom: var(--tab-bar-safe-pad);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  overflow: hidden;
+  overflow: visible;
   border-top: 1px solid var(--border);
   background: var(--bg-app);
 }
 
-/* iOS PWA：layout viewport 矮於螢幕時，只延伸背景、不抬高 icon */
+/* 補齊剩餘 safe-area／screen-gap 背景，不抬高 icon */
 .app-bottom-bar::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   top: 100%;
-  height: var(--app-layout-screen-gap, 0px);
+  height: calc(
+    var(--app-layout-screen-gap, 0px) + max(0px, var(--safe-bottom) - var(--tab-bar-safe-pad))
+  );
   background: var(--bg-app);
   pointer-events: none;
 }
