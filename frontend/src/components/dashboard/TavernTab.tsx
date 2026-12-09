@@ -9,6 +9,7 @@ import { FavoriteMealsPanel } from "@/components/dashboard/FavoriteMealsPanel";
 import { WeeklyGradeModal } from "@/components/dashboard/WeeklyGradeModal";
 import { Card } from "@/components/ui/Card";
 import { DateShiftHeader } from "@/components/ui/DateShiftHeader";
+import { FullScreenSheet } from "@/components/ui/FullScreenSheet";
 import { NutrientBar } from "@/components/ui/NutrientBar";
 import {
   canGenerateWeeklyEval,
@@ -137,6 +138,7 @@ export function TavernTab({
   const [gradesHistoryOpen, setGradesHistoryOpen] = useState(true);
   const [selectedWeeklyGrade, setSelectedWeeklyGrade] =
     useState<WeeklyGrade | null>(null);
+  const [bringOpen, setBringOpen] = useState(false);
 
   const waterGoalMl = profile.dailyWaterGoalMl ?? 2000;
   const sodiumGoalMg = profile.dailySodiumGoalMg ?? DEFAULT_SODIUM_GOAL_MG;
@@ -520,20 +522,13 @@ export function TavernTab({
         onSave={onDietAdd}
       />
 
-      <FavoriteMealsPanel
-        favorites={favorites}
-        historyLogs={diets}
-        recordDate={recordDate}
-        onQuickAddMany={async (logs) => {
-          for (const log of logs) {
-            await onDietAdd(log);
-          }
-        }}
-        onDelete={onFavoriteDelete}
-        onDeleteMany={onFavoriteDeleteMany}
-        onAssignToBundle={onFavoriteAssignToBundle}
-        onRemoveFromBundle={onFavoriteRemoveFromBundle}
-      />
+      <button
+        type="button"
+        onClick={() => setBringOpen(true)}
+        className="min-h-[44px] w-full rounded-xl border border-accent/40 bg-accent/10 text-sm font-bold text-accent-light"
+      >
+        帶入常吃（搜尋／套餐）
+      </button>
 
       <DietRecordSection
         diets={diets}
@@ -748,6 +743,28 @@ export function TavernTab({
           }}
         />
       )}
+
+      <FullScreenSheet
+        open={bringOpen}
+        title="帶入常吃"
+        onClose={() => setBringOpen(false)}
+      >
+        <FavoriteMealsPanel
+          favorites={favorites}
+          historyLogs={diets}
+          recordDate={recordDate}
+          embedded
+          onQuickAddMany={async (logs) => {
+            for (const log of logs) {
+              await onDietAdd(log);
+            }
+          }}
+          onDelete={onFavoriteDelete}
+          onDeleteMany={onFavoriteDeleteMany}
+          onAssignToBundle={onFavoriteAssignToBundle}
+          onRemoveFromBundle={onFavoriteRemoveFromBundle}
+        />
+      </FullScreenSheet>
     </div>
   );
 }

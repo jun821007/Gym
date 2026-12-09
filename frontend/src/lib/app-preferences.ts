@@ -1,4 +1,4 @@
-export type DungeonBringInTab = "favorites" | "menus";
+export type DungeonBringInTab = "favorites" | "menus" | "collections";
 
 export interface AppPreferences {
   swipeTabsEnabled: boolean;
@@ -24,7 +24,7 @@ export function loadAppPreferences(): AppPreferences {
       swipeTabsEnabled:
         parsed.swipeTabsEnabled ?? DEFAULT_APP_PREFERENCES.swipeTabsEnabled,
       dungeonBringInTab:
-        tab === "favorites" || tab === "menus"
+        tab === "favorites" || tab === "menus" || tab === "collections"
           ? tab
           : DEFAULT_APP_PREFERENCES.dungeonBringInTab,
     };

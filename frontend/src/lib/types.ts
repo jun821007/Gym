@@ -87,13 +87,13 @@ export interface FavoriteWorkoutExercise {
   sets?: number;
 }
 
-export type FavoriteWorkoutKind = "exercise" | "menu";
+export type FavoriteWorkoutKind = "exercise" | "menu" | "collection";
 
 export interface FavoriteWorkout {
   id: string;
   name: string;
   category?: WorkoutCategory | null;
-  /** exercise = 常用芯片；menu = 整日訓練菜單 */
+  /** exercise = 常用；menu = 菜單（組數）；collection = 整日收藏（含重量次數） */
   kind?: FavoriteWorkoutKind;
   exercises: FavoriteWorkoutExercise[];
 }

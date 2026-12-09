@@ -29,6 +29,7 @@ import {
   getLatestBodyWeightKg,
   parseWeightKgInput,
 } from "@/lib/workout-volume";
+import { cn } from "@/lib/utils";
 
 type SetRow = WorkoutDraftSetRow;
 
@@ -106,14 +107,19 @@ export function WorkoutAddForm({
   const [extraWeightKg, setExtraWeightKg] = useState("");
   const [assistKg, setAssistKg] = useState("");
   const [setRows, setSetRows] = useState<SetRow[]>([emptySet()]);
+  const [setChecked, setSetChecked] = useState<boolean[]>([false]);
   const [dateKey, setDateKey] = useState(() => gymDayDateKey());
   const [saving, setSaving] = useState(false);
   const [restoredBanner, setRestoredBanner] = useState(false);
 
   const restoredRef = useRef(false);
   const skipDraftSaveRef = useRef(false);
+  const defaultRepsRef = useRef<string[]>([]);
+  const defaultWeightRef = useRef<string[]>([]);
+  const autoSubmitLockRef = useRef(false);
 
   const hasPreset = exerciseName.trim().length > 0;
+  const queueMode = menuQueue != null;
 
   const exerciseStats = useMemo(
     () => getExerciseHistoryStats(workouts, exerciseName, bodyWeightKg),
@@ -171,28 +177,30 @@ export function WorkoutAddForm({
           ? String(prefill.weightKg)
           : ""
         : "";
+    let nextRows: SetRow[];
     if (prefill.setDetails?.length) {
-      setSetRows(
-        prefill.setDetails.map((s) =>
-          setRowFromDetail(
-            s,
-            prefill.loadType === "weighted_bw" ? defaultExtra : defaultBar,
-          ),
+      nextRows = prefill.setDetails.map((s) =>
+        setRowFromDetail(
+          s,
+          prefill.loadType === "weighted_bw" ? defaultExtra : defaultBar,
         ),
       );
     } else {
-      setSetRows(
-        Array.from({ length: Math.max(1, prefill.sets) }, () => ({
-          reps: prefill.reps > 0 ? String(prefill.reps) : "",
-          weightKg:
-            prefill.loadType === "weighted_bw" ? defaultExtra : defaultBar,
-          strap: false,
-          belt: false,
-          knee: false,
-          wrist: false,
-        })),
-      );
+      nextRows = Array.from({ length: Math.max(1, prefill.sets) }, () => ({
+        reps: prefill.reps > 0 ? String(prefill.reps) : "",
+        weightKg:
+          prefill.loadType === "weighted_bw" ? defaultExtra : defaultBar,
+        strap: false,
+        belt: false,
+        knee: false,
+        wrist: false,
+      }));
     }
+    setSetRows(nextRows);
+    setSetChecked(nextRows.map(() => false));
+    defaultRepsRef.current = nextRows.map((r) => r.reps);
+    defaultWeightRef.current = nextRows.map((r) => r.weightKg);
+    autoSubmitLockRef.current = false;
     setRestoredBanner(false);
     onPrefillConsumed?.();
     queueMicrotask(() => {
@@ -365,15 +373,18 @@ export function WorkoutAddForm({
     };
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function commitLog() {
     const log = buildLog();
-    if (!log) return;
+    if (!log) return false;
     setSaving(true);
     try {
       await onSave(log);
       // 清表單欄位；菜單進度由父層 advance 負責寫回草稿
       resetFormFields();
+      setSetChecked([false]);
+      defaultRepsRef.current = [];
+      defaultWeightRef.current = [];
+      autoSubmitLockRef.current = false;
       patchWorkoutDraft({
         exerciseName: "",
         weightKg: "",
@@ -381,12 +392,60 @@ export function WorkoutAddForm({
         assistKg: "",
         setRows: [emptySet()],
       });
+      return true;
     } catch (err) {
       alert(err instanceof Error ? err.message : "儲存失敗");
+      return false;
     } finally {
       setSaving(false);
     }
   }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await commitLog();
+  }
+
+  function ensureDefaultsForSet(index: number) {
+    setSetRows((rows) =>
+      rows.map((r, j) => {
+        if (j !== index) return r;
+        return {
+          ...r,
+          reps: r.reps.trim()
+            ? r.reps
+            : defaultRepsRef.current[index] || r.reps,
+          weightKg: r.weightKg.trim()
+            ? r.weightKg
+            : defaultWeightRef.current[index] || r.weightKg,
+        };
+      }),
+    );
+  }
+
+  function toggleSetChecked(index: number) {
+    if (!queueMode || saving) return;
+    ensureDefaultsForSet(index);
+    setSetChecked((prev) => {
+      const next = prev.length === setRows.length
+        ? [...prev]
+        : setRows.map((_, i) => prev[i] ?? false);
+      next[index] = !next[index];
+      return next;
+    });
+  }
+
+  // 菜單／收藏：該動作所有組都打勾後自動入庫並進下一動
+  useEffect(() => {
+    if (!queueMode || saving || autoSubmitLockRef.current) return;
+    if (setChecked.length === 0 || setChecked.length !== setRows.length) return;
+    if (!setChecked.every(Boolean)) return;
+    autoSubmitLockRef.current = true;
+    void commitLog().then((ok) => {
+      if (!ok) autoSubmitLockRef.current = false;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to checkmarks
+  }, [setChecked, queueMode, saving, setRows.length]);
 
   return (
     <Card title="新增重訓紀錄">
@@ -414,7 +473,7 @@ export function WorkoutAddForm({
 
         {!hasPreset ? (
           <p className="rounded-xl border border-border bg-bg-elevated px-3 py-3 text-sm text-text-muted">
-            請先從「常用訓練」或「訓練菜單」按帶入，才可開始記錄。
+            請先從「帶入動作」選常用／菜單／收藏，才可開始記錄。
           </p>
         ) : (
           <p className="rounded-lg bg-bg-elevated px-2.5 py-1.5 text-sm">
@@ -467,16 +526,42 @@ export function WorkoutAddForm({
                 </p>
               )}
             </div>
+            {queueMode && (
+              <p className="text-[11px] text-text-muted">
+                做完一組按「打勾」；次數可改，空白則用帶入值。全部打勾後自動入庫並進下一動。
+              </p>
+            )}
             {setRows.map((row, i) => (
               <div
                 key={i}
-                className="rounded-xl border border-border bg-bg-elevated p-2.5"
+                className={cn(
+                  "rounded-xl border bg-bg-elevated p-2.5",
+                  queueMode && setChecked[i]
+                    ? "border-accent/60"
+                    : "border-border",
+                )}
               >
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-accent-light">
                     第 {i + 1} 組
+                    {queueMode && setChecked[i] ? " ✓" : ""}
                   </p>
                   <div className="flex items-center gap-2">
+                    {queueMode && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => toggleSetChecked(i)}
+                        className={cn(
+                          "rounded-lg border px-2 py-0.5 text-xs font-semibold",
+                          setChecked[i]
+                            ? "border-accent bg-accent/20 text-accent-light"
+                            : "border-border text-text-muted",
+                        )}
+                      >
+                        {setChecked[i] ? "已打勾" : "打勾"}
+                      </button>
+                    )}
                     {i < setRows.length - 1 && (
                       <>
                         <button
@@ -500,9 +585,15 @@ export function WorkoutAddForm({
                     {setRows.length > 1 && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setSetRows((rows) => rows.filter((_, j) => j !== i))
-                        }
+                        onClick={() => {
+                          setSetRows((rows) => rows.filter((_, j) => j !== i));
+                          setSetChecked((prev) => prev.filter((_, j) => j !== i));
+                          defaultRepsRef.current = defaultRepsRef.current.filter(
+                            (_, j) => j !== i,
+                          );
+                          defaultWeightRef.current =
+                            defaultWeightRef.current.filter((_, j) => j !== i);
+                        }}
                         className="rounded-lg border border-border px-2 py-0.5 text-xs text-text-muted"
                       >
                         刪除
@@ -594,7 +685,12 @@ export function WorkoutAddForm({
             ))}
             <button
               type="button"
-              onClick={() => setSetRows((rows) => [...rows, emptySet()])}
+              onClick={() => {
+                setSetRows((rows) => [...rows, emptySet()]);
+                setSetChecked((prev) => [...prev, false]);
+                defaultRepsRef.current = [...defaultRepsRef.current, ""];
+                defaultWeightRef.current = [...defaultWeightRef.current, ""];
+              }}
               className="text-xs font-semibold text-accent-light underline"
             >
               + 加一組
@@ -607,7 +703,11 @@ export function WorkoutAddForm({
           disabled={saving || !hasPreset}
           className="min-h-[48px] w-full rounded-xl border border-border bg-bg-elevated text-base font-semibold text-text disabled:opacity-40 active:scale-[0.98]"
         >
-          {saving ? "儲存中…" : "打卡入庫"}
+          {saving
+            ? "儲存中…"
+            : queueMode
+              ? "打卡入庫（或全部打勾自動進下一動）"
+              : "打卡入庫"}
         </button>
       </form>
     </Card>

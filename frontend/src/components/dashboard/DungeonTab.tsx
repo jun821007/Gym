@@ -111,11 +111,19 @@ export function DungeonTab({
   const { dungeonBringInTab, setDungeonBringInTab } = useAppPreferences();
 
   const exerciseFavorites = useMemo(
-    () => favoriteWorkouts.filter((f) => (f.kind ?? "exercise") !== "menu"),
+    () =>
+      favoriteWorkouts.filter((f) => {
+        const k = f.kind ?? "exercise";
+        return k !== "menu" && k !== "collection";
+      }),
     [favoriteWorkouts],
   );
   const workoutMenus = useMemo(
     () => favoriteWorkouts.filter((f) => f.kind === "menu"),
+    [favoriteWorkouts],
+  );
+  const workoutCollections = useMemo(
+    () => favoriteWorkouts.filter((f) => f.kind === "collection"),
     [favoriteWorkouts],
   );
 
@@ -313,13 +321,38 @@ export function DungeonTab({
   }
 
   function exerciseToPrefill(ex: FavoriteWorkoutExercise): WorkoutFormPrefill {
+    const loadType = ex.loadType ?? "bilateral";
+    if (ex.setDetails && ex.setDetails.length > 0) {
+      const first = ex.setDetails[0];
+      return {
+        exerciseName: ex.exerciseName,
+        loadType,
+        weightKg: first.weightKg ?? ex.weightKg ?? 0,
+        reps: first.reps ?? ex.reps ?? 0,
+        sets: ex.setDetails.length,
+        setDetails: ex.setDetails,
+        extraWeightKg: ex.extraWeightKg,
+        assistKg: ex.assistKg,
+      };
+    }
     const sets = Math.max(1, Math.min(20, ex.sets ?? MENU_DEFAULT_SETS));
+    const weightKg = ex.weightKg ?? 0;
+    const reps = ex.reps ?? 0;
     return {
       exerciseName: ex.exerciseName,
-      loadType: ex.loadType ?? "bilateral",
-      weightKg: 0,
-      reps: 0,
+      loadType,
+      weightKg,
+      reps,
       sets,
+      setDetails:
+        weightKg > 0 || reps > 0
+          ? Array.from({ length: sets }, () => ({
+              reps: reps || 0,
+              weightKg: weightKg || undefined,
+            }))
+          : undefined,
+      extraWeightKg: ex.extraWeightKg,
+      assistKg: ex.assistKg,
     };
   }
 
@@ -350,17 +383,26 @@ export function DungeonTab({
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function startMenuQueue(menu: FavoriteWorkout) {
-    if (menu.exercises.length === 0) {
-      alert("這份菜單沒有動作");
+  function startExerciseQueue(source: FavoriteWorkout, label: string) {
+    if (source.exercises.length === 0) {
+      alert(`${label}沒有動作`);
       return;
     }
-    const normalized = menu.exercises.map((ex) => ({
-      ...ex,
-      sets: Math.max(1, Math.min(20, ex.sets ?? MENU_DEFAULT_SETS)),
-    }));
+    const normalized = source.exercises.map((ex) => {
+      const setCount = Math.max(
+        1,
+        Math.min(
+          20,
+          ex.setDetails?.length || ex.sets || MENU_DEFAULT_SETS,
+        ),
+      );
+      return {
+        ...ex,
+        sets: setCount,
+      };
+    });
     const nextQueue = {
-      name: menu.name,
+      name: source.name,
       exercises: normalized,
       index: 0,
     };
@@ -371,6 +413,81 @@ export function DungeonTab({
     document
       .getElementById("workout-add-form")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function startMenuQueue(menu: FavoriteWorkout) {
+    startExerciseQueue(menu, "這份菜單");
+  }
+
+  function startCollectionQueue(collection: FavoriteWorkout) {
+    startExerciseQueue(collection, "這份收藏");
+  }
+
+  async function collectSettlementDay(s: DailyWorkoutSettlement) {
+    if (!onSaveFavoriteWorkout) return;
+    const dayLogs =
+      s.manualLogs?.length > 0
+        ? s.manualLogs
+        : workouts
+            .filter((w) => isSameDateKey(w.logDate, s.logDate))
+            .map((w) => ({
+              exerciseName: w.exerciseName,
+              weightKg: w.weightKg,
+              reps: w.reps,
+              sets: w.sets,
+              setLines: w.setDetails?.map((d) => ({
+                weightKg: d.weightKg ?? w.weightKg,
+                reps: d.reps,
+              })),
+              loadType: w.loadType,
+            }));
+
+    if (dayLogs.length === 0) {
+      alert("這天沒有訓練明細可收藏");
+      return;
+    }
+
+    const [, m, d] = s.logDate.split("-");
+    const short = `${Number(m)}/${Number(d)}`;
+    if (
+      !confirm(
+        `將 ${short}（${formatDateLabel(s.logDate)}）的 ${dayLogs.length} 個動作收藏？會帶入重量與次數。`,
+      )
+    ) {
+      return;
+    }
+
+    const exercises: FavoriteWorkoutExercise[] = dayLogs.map((log) => {
+      const setLines =
+        log.setLines && log.setLines.length > 0
+          ? log.setLines
+          : Array.from({ length: Math.max(1, log.sets || 1) }, () => ({
+              weightKg: log.weightKg,
+              reps: log.reps,
+            }));
+      return {
+        exerciseName: log.exerciseName,
+        loadType: log.loadType ?? "bilateral",
+        sets: setLines.length,
+        reps: setLines[0]?.reps ?? log.reps,
+        weightKg: setLines[0]?.weightKg ?? log.weightKg,
+        setDetails: setLines.map((line) => ({
+          reps: line.reps,
+          weightKg: line.weightKg,
+        })),
+      };
+    });
+
+    try {
+      await onSaveFavoriteWorkout({
+        name: `${short} 收藏`,
+        kind: "collection",
+        exercises,
+      });
+      alert("已加入「帶入動作 → 收藏」");
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "收藏失敗");
+    }
   }
 
   function advanceMenuQueue() {
@@ -569,7 +686,7 @@ export function DungeonTab({
       : 0;
 
   return (
-    <div className="flex w-full min-h-0 flex-1 flex-col gap-3 pb-2">
+    <div className="space-y-3 pb-2">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-bold text-accent-light">地下城</p>
@@ -619,7 +736,7 @@ export function DungeonTab({
         {menuQueue && (
           <div className="mb-3 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2">
             <p className="text-xs font-semibold text-accent-light">
-              菜單「{menuQueue.name}」
+              進度「{menuQueue.name}」
             </p>
             <p className="mt-0.5 text-sm font-bold text-accent-light">
               {menuQueue.index + 1}/{menuQueue.exercises.length}{" "}
@@ -662,7 +779,7 @@ export function DungeonTab({
           onClick={() => setSheet("bring")}
           className="mb-3 min-h-[44px] w-full rounded-xl border border-accent/40 bg-accent/10 text-sm font-bold text-accent-light"
         >
-          帶入動作（常用／菜單）
+          帶入動作（常用／菜單／收藏）
         </button>
 
         <WorkoutAddForm
@@ -736,7 +853,7 @@ export function DungeonTab({
       <button
         type="button"
         onClick={() => openSettleSheet()}
-        className="mt-auto flex min-h-[52px] w-full shrink-0 items-center justify-center gap-2 rounded-xl border-[3px] border-solid border-border-pixel bg-accent text-base font-bold text-bg-app"
+        className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border-[3px] border-solid border-border-pixel bg-accent text-base font-bold text-bg-app"
       >
         今日結算
         {settlement && (
@@ -789,6 +906,11 @@ export function DungeonTab({
               openSettlementModal(s);
             }}
             onDelete={onDeleteSettlement}
+            onCollect={
+              onSaveFavoriteWorkout
+                ? (s) => void collectSettlementDay(s)
+                : undefined
+            }
             onRequestSettle={handleRequestSettle}
             settlePending={uploading}
           />
@@ -885,6 +1007,7 @@ export function DungeonTab({
             [
               ["menus", "菜單"],
               ["favorites", "常用"],
+              ["collections", `收藏${workoutCollections.length ? ` (${workoutCollections.length})` : ""}`],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -916,6 +1039,73 @@ export function DungeonTab({
             />
           ) : (
             <p className="py-6 text-center text-sm text-text-muted">尚無菜單</p>
+          )
+        ) : dungeonBringInTab === "collections" ? (
+          workoutCollections.length === 0 ? (
+            <p className="py-6 text-center text-sm text-text-muted">
+              尚無收藏。到「歷史」展開結算後按收藏，會帶入重量與次數。
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {workoutCollections.map((col) => (
+                <div
+                  key={col.id}
+                  className="rounded-xl border border-border bg-bg-elevated p-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-accent-light">
+                        {col.name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-text-muted">
+                        {col.exercises.length} 個動作 · 含重量次數
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => startCollectionQueue(col)}
+                        className="h-8 rounded-lg border border-accent/40 bg-accent/10 px-2.5 text-[11px] font-semibold text-accent-light"
+                      >
+                        帶入
+                      </button>
+                      {onDeleteFavoriteWorkout && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              confirm(`確定刪除收藏「${col.name}」？`)
+                            ) {
+                              void onDeleteFavoriteWorkout(col.id);
+                            }
+                          }}
+                          className="h-8 rounded-lg border border-border px-2 text-[11px] text-text-muted"
+                        >
+                          刪除
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <ul className="mt-2 space-y-1 border-t border-border/60 pt-2">
+                    {col.exercises.map((ex, i) => (
+                      <li
+                        key={`${ex.exerciseName}-${i}`}
+                        className="text-[11px] text-text-muted"
+                      >
+                        <span className="font-semibold text-text">
+                          {ex.exerciseName}
+                        </span>
+                        {ex.setDetails?.length
+                          ? ` · ${ex.setDetails.length}組`
+                          : ex.sets
+                            ? ` · ${ex.sets}組`
+                            : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )
         ) : onDeleteFavoriteWorkout ? (
           <FavoriteWorkoutsPanel

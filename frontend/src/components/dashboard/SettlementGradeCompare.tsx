@@ -17,14 +17,18 @@ interface SettlementGradeCompareProps<
   T extends { logDate: string; grade: RankGrade; summary?: string },
 > {
   settlements: T[];
+  /** 詳情（完整結算 modal） */
   onSelect: (s: T) => void;
   onDelete?: (s: T) => void | Promise<void>;
+  onCollect?: (s: T) => void | Promise<void>;
   onRequestSettle?: (dateKey: string) => void | Promise<void>;
   settlePending?: boolean;
   browseDateKey?: string;
   onBrowseDateChange?: (dateKey: string) => void;
   renderSubtitle: (s: T) => React.ReactNode;
   renderExtra?: (s: T) => React.ReactNode;
+  /** 展開後顯示的訓練明細 */
+  renderDetail?: (s: T) => React.ReactNode;
 }
 
 function SettlementRecordCard<
@@ -35,8 +39,10 @@ function SettlementRecordCard<
   dateKey,
   onSelect,
   onDelete,
+  onCollect,
   renderSubtitle,
   renderExtra,
+  renderDetail,
   compact = false,
 }: {
   settlement: T;
@@ -44,10 +50,14 @@ function SettlementRecordCard<
   dateKey: string;
   onSelect: (s: T) => void;
   onDelete?: (s: T) => void | Promise<void>;
+  onCollect?: (s: T) => void | Promise<void>;
   renderSubtitle: (s: T) => React.ReactNode;
   renderExtra?: (s: T) => React.ReactNode;
+  renderDetail?: (s: T) => React.ReactNode;
   compact?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const [collecting, setCollecting] = useState(false);
   const gradeSize = compact ? "h-10 w-10 text-xl" : "h-12 w-12 text-2xl";
 
   return (
@@ -75,19 +85,53 @@ function SettlementRecordCard<
         </div>
       </div>
       {renderExtra?.(settlement)}
-      {settlement.summary && (
+      {settlement.summary && !expanded && (
         <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-text-muted">
           {settlement.summary}
         </p>
       )}
-      <div className="mt-3 flex gap-2">
+      {expanded && (
+        <div className="mt-3 space-y-2 border-t border-border/60 pt-3">
+          {settlement.summary && (
+            <p className="text-xs leading-relaxed text-text-muted">
+              {settlement.summary}
+            </p>
+          )}
+          {renderDetail?.(settlement) ?? (
+            <p className="text-xs text-text-muted">尚無訓練明細</p>
+          )}
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setExpanded((o) => !o)}
+          className="min-h-[36px] flex-1 rounded-lg border border-accent/40 bg-accent/10 text-xs font-semibold text-accent-light"
+        >
+          {expanded ? "收起" : "展開"}
+        </button>
         <button
           type="button"
           onClick={() => onSelect(settlement)}
-          className="min-h-[36px] flex-1 rounded-lg border border-accent/40 bg-accent/10 text-xs font-semibold text-accent-light"
+          className="min-h-[36px] shrink-0 rounded-lg border border-border px-3 text-xs text-text-muted"
         >
-          查看
+          詳情
         </button>
+        {onCollect && (
+          <button
+            type="button"
+            disabled={collecting}
+            onClick={() => {
+              setCollecting(true);
+              void Promise.resolve(onCollect(settlement)).finally(() =>
+                setCollecting(false),
+              );
+            }}
+            className="min-h-[36px] shrink-0 rounded-lg border border-accent/40 px-3 text-xs font-semibold text-accent-light disabled:opacity-50"
+          >
+            {collecting ? "收藏中…" : "收藏"}
+          </button>
+        )}
         {onDelete && (
           <button
             type="button"
@@ -138,12 +182,14 @@ export function SettlementGradeCompare<
   settlements,
   onSelect,
   onDelete,
+  onCollect,
   onRequestSettle,
   settlePending = false,
   browseDateKey: controlledBrowseDate,
   onBrowseDateChange,
   renderSubtitle,
   renderExtra,
+  renderDetail,
 }: SettlementGradeCompareProps<T>) {
   const [olderOpen, setOlderOpen] = useState(false);
   const [internalBrowseDate, setInternalBrowseDate] = useState(toDateKey);
@@ -174,6 +220,15 @@ export function SettlementGradeCompare<
     await onDelete(s);
   }
 
+  const cardProps = {
+    onSelect,
+    onDelete: onDelete ? handleDelete : undefined,
+    onCollect,
+    renderSubtitle,
+    renderExtra,
+    renderDetail,
+  };
+
   return (
     <div className="space-y-3">
       <DateShiftHeader
@@ -193,10 +248,7 @@ export function SettlementGradeCompare<
                 ? "昨天"
                 : undefined
           }
-          onSelect={onSelect}
-          onDelete={onDelete ? handleDelete : undefined}
-          renderSubtitle={renderSubtitle}
-          renderExtra={renderExtra}
+          {...cardProps}
         />
       ) : (
         <div className="rounded-xl border border-border bg-bg-elevated p-3">
@@ -232,10 +284,7 @@ export function SettlementGradeCompare<
                 settlement={todaySettlement}
                 label="今日"
                 dateKey={todayKey}
-                onSelect={onSelect}
-                onDelete={onDelete ? handleDelete : undefined}
-                renderSubtitle={renderSubtitle}
-                renderExtra={renderExtra}
+                {...cardProps}
                 compact
               />
             ) : (
@@ -251,10 +300,7 @@ export function SettlementGradeCompare<
                 settlement={yesterdaySettlement}
                 label="昨天"
                 dateKey={yKey}
-                onSelect={onSelect}
-                onDelete={onDelete ? handleDelete : undefined}
-                renderSubtitle={renderSubtitle}
-                renderExtra={renderExtra}
+                {...cardProps}
                 compact
               />
             ) : (
@@ -284,10 +330,7 @@ export function SettlementGradeCompare<
                       <SettlementRecordCard
                         settlement={s}
                         dateKey={s.logDate}
-                        onSelect={onSelect}
-                        onDelete={onDelete ? handleDelete : undefined}
-                        renderSubtitle={renderSubtitle}
-                        renderExtra={renderExtra}
+                        {...cardProps}
                       />
                     </li>
                   ))}
