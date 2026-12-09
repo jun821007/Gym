@@ -148,18 +148,21 @@ export function MobileChat({
     }
   }
 
-  const fab = (
-    <button
-      type="button"
-      onClick={() => setOpen(true)}
-      className="chat-fab"
-      aria-label={npcName ? `開啟${npcName}` : "開啟 AI 助手"}
-    >
-      <span className="chat-fab-icon" aria-hidden>
-        💬
-      </span>
-    </button>
-  );
+  const fab = mounted
+    ? createPortal(
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="chat-fab"
+          aria-label={npcName ? `開啟${npcName}` : "開啟 AI 助手"}
+        >
+          <span className="chat-fab-icon" aria-hidden>
+            💬
+          </span>
+        </button>,
+        document.body,
+      )
+    : null;
 
   const modal =
     open &&
@@ -252,8 +255,8 @@ export function MobileChat({
 
   return (
     <>
-      {fab}
       {modal}
+      {fab}
     </>
   );
 }

@@ -68,7 +68,7 @@ export function AuthScreen({
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-bg-app px-6">
+    <div className="app-page flex flex-col items-center justify-center px-6">
       <div className="w-full max-w-sm pixel-card pixel-card--hero !p-5">
         <h1 className="text-center text-xl font-bold text-accent-light">
           身體管理

@@ -54,7 +54,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-TW" className={`${noto.variable} ${pressStart.variable}`}>
-      <body className="overflow-x-hidden antialiased">
+      <body className="antialiased">
         <Script src="/app-height-lock.js" strategy="beforeInteractive" />
         {children}
       </body>

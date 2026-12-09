@@ -28,12 +28,13 @@
     );
     document.documentElement.style.setProperty("--app-height", h + "px");
 
-    // 清掉舊版 height-lock 可能殘留在 inline style 的高度，避免 body 被鎖成錯的 vv
+    // 清掉舊版 height-lock／sheet 殘留的 inline 高與 overflow，改由 CSS 鎖視窗
     if (document.documentElement.style.height) {
       document.documentElement.style.height = "";
     }
-    if (document.body && document.body.style.height) {
-      document.body.style.height = "";
+    if (document.body) {
+      if (document.body.style.height) document.body.style.height = "";
+      if (document.body.style.overflow) document.body.style.overflow = "";
     }
   }
 

@@ -114,7 +114,7 @@ export function AppGate() {
 
   if (!isSupabaseConfigured()) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center p-6 text-center text-sm text-text-muted">
+      <div className="app-page flex items-center justify-center p-6 text-center text-sm text-text-muted">
         請在 .env.local 設定 NEXT_PUBLIC_SUPABASE_URL 與
         NEXT_PUBLIC_SUPABASE_ANON_KEY
       </div>
@@ -123,7 +123,7 @@ export function AppGate() {
 
   if (booting) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center text-text-muted">
+      <div className="app-page flex items-center justify-center text-text-muted">
         載入中…
       </div>
     );
@@ -131,7 +131,7 @@ export function AppGate() {
 
   if (session && !profile && (booting || profileLoading)) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center text-text-muted">
+      <div className="app-page flex items-center justify-center text-text-muted">
         載入冒險者檔案…
       </div>
     );
