@@ -17,17 +17,15 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --app-layout-screen-gap: 0px;
+  /* 視覺底欄只留 44px（改完 ee20399 鎖 100dvh 後，safe-area 同色塊會看起來「整條變高」） */
   --tab-bar-content-height: 44px;
-  /*
-    完整 safe-area 會把三個分頁頂得太高（圖示離 Home 條一大截）。
-    底墊收斂，背景再用 ::after 補到真實 safe-area，避免點不到又不會「變高」。
-  */
-  --tab-bar-safe-pad: min(var(--safe-bottom), 10px);
-  --tab-bar-height: calc(
-    var(--tab-bar-content-height) + var(--tab-bar-safe-pad)
+  --tab-bar-height: var(--tab-bar-content-height);
+  /* 內容捲動仍避開 Home 條；底欄本身不再墊 safe-area */
+  --tab-bar-scroll-pad: calc(
+    var(--tab-bar-content-height) + var(--safe-bottom)
   );
   --fab-offset: calc(
-    var(--tab-bar-height) + var(--app-layout-screen-gap, 0px) + 0.65rem
+    var(--tab-bar-scroll-pad) + var(--app-layout-screen-gap, 0px) + 0.65rem
   );
   --pixel-xs: 11px;
   --pixel-sm: 13px;
@@ -126,7 +124,7 @@ body {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  padding-bottom: var(--tab-bar-height);
+  padding-bottom: var(--tab-bar-scroll-pad);
 }
 
 /* 登入／載入等非 shell 全頁：body 已 overflow:hidden，自己負責捲動 */
@@ -160,37 +158,23 @@ body {
   z-index: 90;
   width: 100%;
   box-sizing: border-box;
-  /* 列高固定 44 + 收斂底墊；完整 safe-area 改由 ::after 補背景 */
-  height: var(--tab-bar-height);
-  max-height: var(--tab-bar-height);
+  /* 視覺高度只有 44px，貼螢幕底；不再用 safe-area／::after 把整條塗高 */
+  height: var(--tab-bar-content-height);
+  max-height: var(--tab-bar-content-height);
   padding: 0;
-  padding-bottom: var(--tab-bar-safe-pad);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  overflow: visible;
+  overflow: hidden;
   border-top: 1px solid var(--border);
   background: var(--bg-app);
-}
-
-/* 補齊剩餘 safe-area／screen-gap 背景，不抬高 icon */
-.app-bottom-bar::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: calc(
-    var(--app-layout-screen-gap, 0px) + max(0px, var(--safe-bottom) - var(--tab-bar-safe-pad))
-  );
-  background: var(--bg-app);
-  pointer-events: none;
 }
 
 .app-bottom-bar:has(.app-bottom-bar-settings) {
   height: auto;
   max-height: none;
   overflow: visible;
+  padding-bottom: var(--safe-bottom);
 }
 
 .app-bottom-bar-settings {
