@@ -593,15 +593,6 @@ export function Dashboard({
             }
           : {})}
       >
-        <div className="app-top-bar">
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="text-xs text-text-muted underline"
-          >
-            登出
-          </button>
-        </div>
         {tab === "control" && (
           <ControlRoomTab
             profile={profile}
@@ -665,6 +656,7 @@ export function Dashboard({
         onChange={switchTab}
         swipeTabsEnabled={swipeTabsEnabled}
         onSwipeTabsEnabledChange={setSwipeTabsEnabled}
+        onSignOut={signOut}
       />
 
       {chat && (

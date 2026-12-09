@@ -135,10 +135,11 @@ export function TavernTab({
   const [coachReply, setCoachReply] = useState("");
   const [settling, setSettling] = useState(false);
   const [weeklyLoading, setWeeklyLoading] = useState(false);
-  const [gradesHistoryOpen, setGradesHistoryOpen] = useState(true);
   const [selectedWeeklyGrade, setSelectedWeeklyGrade] =
     useState<WeeklyGrade | null>(null);
   const [bringOpen, setBringOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyTab, setHistoryTab] = useState<"grades" | "weekly">("grades");
 
   const waterGoalMl = profile.dailyWaterGoalMl ?? 2000;
   const sodiumGoalMg = profile.dailySodiumGoalMg ?? DEFAULT_SODIUM_GOAL_MG;
@@ -540,6 +541,16 @@ export function TavernTab({
         onDietDelete={onDietDelete}
       />
 
+      <div className="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => setHistoryOpen(true)}
+          className="min-h-[36px] rounded-lg border border-border px-3 text-xs font-semibold text-text-muted"
+        >
+          歷史
+        </button>
+      </div>
+
       <div className="pixel-card pixel-card--hero">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -590,142 +601,6 @@ export function TavernTab({
         )}
       </div>
 
-      <Card>
-        <button
-          type="button"
-          className="flex w-full items-center justify-between text-left"
-          onClick={() => setGradesHistoryOpen((o) => !o)}
-        >
-          <span className="card-title mb-0">
-            歷史評分
-            {settlementHistory.filter(
-              (s) =>
-                !isToday(s.logDate) && s.logDate !== yesterdayDateKey(),
-            ).length > 0 && (
-              <span className="ml-2 font-normal text-text-muted">
-                (
-                {
-                  settlementHistory.filter(
-                    (s) =>
-                      !isToday(s.logDate) &&
-                      s.logDate !== yesterdayDateKey(),
-                  ).length
-                }
-                )
-              </span>
-            )}
-          </span>
-          <span className="text-sm text-text-muted">
-            {gradesHistoryOpen ? "收起" : "展開"}
-          </span>
-        </button>
-        {gradesHistoryOpen && (
-          <div className="mt-3">
-            <DietGradeHistory
-              settlements={settlementHistory}
-              browseDateKey={gradeBrowseDateKey}
-              onBrowseDateChange={setGradeBrowseDateKey}
-              onSelect={(s) => openSettlementModal(s)}
-              onDelete={onDeleteSettlement}
-              onRequestSettle={(dateKey) => void submitSettlement(dateKey)}
-              settlePending={settling}
-            />
-          </div>
-        )}
-      </Card>
-
-      <Card title="週評">
-        {defaultWeekMissing ? (
-          <button
-            type="button"
-            disabled={weeklyLoading}
-            onClick={() => void submitWeeklyEval(defaultEvalWeek)}
-            className="mb-3 min-h-[44px] w-full rounded-xl border border-border bg-bg-elevated text-sm font-semibold text-text disabled:opacity-50"
-          >
-            {weeklyLoading
-              ? "產生週報中…"
-              : defaultEvalIsCurrentWeek
-                ? `產生本週 W${defaultEvalWeek.weekNumber}（${defaultEvalRange.shortLabel}）週評`
-                : `產生上週 W${defaultEvalWeek.weekNumber}（${defaultEvalRange.shortLabel}）週評`}
-          </button>
-        ) : (
-          <p className="mb-3 text-center text-sm text-text-muted">
-            W{defaultEvalWeek.weekNumber}（{defaultEvalRange.shortLabel}）週評已產生
-          </p>
-        )}
-        {backfillWeek && backfillRange && (
-          <button
-            type="button"
-            disabled={weeklyLoading}
-            onClick={() => void submitWeeklyEval(backfillWeek)}
-            className="mb-3 min-h-[44px] w-full rounded-xl border border-accent/40 bg-accent/10 text-sm font-semibold text-accent-light disabled:opacity-50"
-          >
-            {weeklyLoading
-              ? "產生週報中…"
-              : `補登 W${backfillWeek.weekNumber}（${backfillRange.shortLabel}）`}
-          </button>
-        )}
-        {weeklyGrades.length === 0 ? (
-          <p className="py-4 text-center text-sm text-text-muted">
-            尚無週評，週一～週六請產生上週週評，週日可產生本週週評
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {weeklyGrades.map((g) => {
-              const range =
-                g.year != null && g.weekNumber != null
-                  ? isoWeekDateRange(g.year, g.weekNumber)
-                  : null;
-              return (
-                <div
-                  key={`${g.year ?? ""}-${g.weekNumber ?? g.weekLabel}`}
-                  className="flex items-center gap-2 rounded-xl border border-border bg-bg-elevated p-3"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWeeklyGrade(g)}
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left active:scale-[0.99]"
-                  >
-                    <span
-                      className={cn(
-                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-bold",
-                        GRADE_STYLE[g.grade],
-                      )}
-                    >
-                      {g.grade}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-text">
-                        {g.weekLabel}
-                        {range && (
-                          <span className="ml-1.5 font-normal text-text-muted">
-                            {range.shortLabel}
-                          </span>
-                        )}
-                      </p>
-                      <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-text-muted">
-                        {g.summary}
-                      </p>
-                    </div>
-                  </button>
-                  {onDeleteWeeklyGrade &&
-                    g.year != null &&
-                    g.weekNumber != null && (
-                      <button
-                        type="button"
-                        onClick={() => void handleWeeklyGradeDelete(g)}
-                        className="min-h-[36px] shrink-0 rounded-lg border border-border px-3 text-xs text-text-muted"
-                      >
-                        刪除
-                      </button>
-                    )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
-
       {selectedWeeklyGrade && (
         <WeeklyGradeModal
           grade={selectedWeeklyGrade}
@@ -743,6 +618,166 @@ export function TavernTab({
           }}
         />
       )}
+
+      <FullScreenSheet
+        open={historyOpen}
+        title="歷史"
+        onClose={() => setHistoryOpen(false)}
+      >
+        <div className="mb-3 flex gap-1.5">
+          {(
+            [
+              [
+                "grades",
+                `評分${
+                  settlementHistory.filter(
+                    (s) =>
+                      !isToday(s.logDate) &&
+                      s.logDate !== yesterdayDateKey(),
+                  ).length > 0
+                    ? ` (${
+                        settlementHistory.filter(
+                          (s) =>
+                            !isToday(s.logDate) &&
+                            s.logDate !== yesterdayDateKey(),
+                        ).length
+                      })`
+                    : ""
+                }`,
+              ],
+              [
+                "weekly",
+                `週評${weeklyGrades.length ? ` (${weeklyGrades.length})` : ""}`,
+              ],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setHistoryTab(id)}
+              className={cn(
+                "min-h-[36px] flex-1 rounded-lg border text-xs font-semibold",
+                historyTab === id
+                  ? "border-accent bg-accent/20 text-accent-light"
+                  : "border-border bg-bg-elevated text-text-muted",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {historyTab === "grades" ? (
+          <DietGradeHistory
+            settlements={settlementHistory}
+            browseDateKey={gradeBrowseDateKey}
+            onBrowseDateChange={setGradeBrowseDateKey}
+            onSelect={(s) => {
+              setHistoryOpen(false);
+              openSettlementModal(s);
+            }}
+            onDelete={onDeleteSettlement}
+            onRequestSettle={(dateKey) => void submitSettlement(dateKey)}
+            settlePending={settling}
+          />
+        ) : (
+          <div className="space-y-3">
+            {defaultWeekMissing ? (
+              <button
+                type="button"
+                disabled={weeklyLoading}
+                onClick={() => void submitWeeklyEval(defaultEvalWeek)}
+                className="min-h-[44px] w-full rounded-xl border border-border bg-bg-elevated text-sm font-semibold text-text disabled:opacity-50"
+              >
+                {weeklyLoading
+                  ? "產生週報中…"
+                  : defaultEvalIsCurrentWeek
+                    ? `產生本週 W${defaultEvalWeek.weekNumber}（${defaultEvalRange.shortLabel}）週評`
+                    : `產生上週 W${defaultEvalWeek.weekNumber}（${defaultEvalRange.shortLabel}）週評`}
+              </button>
+            ) : (
+              <p className="text-center text-sm text-text-muted">
+                W{defaultEvalWeek.weekNumber}（{defaultEvalRange.shortLabel}
+                ）週評已產生
+              </p>
+            )}
+            {backfillWeek && backfillRange && (
+              <button
+                type="button"
+                disabled={weeklyLoading}
+                onClick={() => void submitWeeklyEval(backfillWeek)}
+                className="min-h-[44px] w-full rounded-xl border border-accent/40 bg-accent/10 text-sm font-semibold text-accent-light disabled:opacity-50"
+              >
+                {weeklyLoading
+                  ? "產生週報中…"
+                  : `補登 W${backfillWeek.weekNumber}（${backfillRange.shortLabel}）`}
+              </button>
+            )}
+            {weeklyGrades.length === 0 ? (
+              <p className="py-4 text-center text-sm text-text-muted">
+                尚無週評，週一～週六請產生上週週評，週日可產生本週週評
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {weeklyGrades.map((g) => {
+                  const range =
+                    g.year != null && g.weekNumber != null
+                      ? isoWeekDateRange(g.year, g.weekNumber)
+                      : null;
+                  return (
+                    <div
+                      key={`${g.year ?? ""}-${g.weekNumber ?? g.weekLabel}`}
+                      className="flex items-center gap-2 rounded-xl border border-border bg-bg-elevated p-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHistoryOpen(false);
+                          setSelectedWeeklyGrade(g);
+                        }}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left active:scale-[0.99]"
+                      >
+                        <span
+                          className={cn(
+                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-bold",
+                            GRADE_STYLE[g.grade],
+                          )}
+                        >
+                          {g.grade}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold text-text">
+                            {g.weekLabel}
+                            {range && (
+                              <span className="ml-1.5 font-normal text-text-muted">
+                                {range.shortLabel}
+                              </span>
+                            )}
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-text-muted">
+                            {g.summary}
+                          </p>
+                        </div>
+                      </button>
+                      {onDeleteWeeklyGrade &&
+                        g.year != null &&
+                        g.weekNumber != null && (
+                          <button
+                            type="button"
+                            onClick={() => void handleWeeklyGradeDelete(g)}
+                            className="min-h-[36px] shrink-0 rounded-lg border border-border px-3 text-xs text-text-muted"
+                          >
+                            刪除
+                          </button>
+                        )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </FullScreenSheet>
 
       <FullScreenSheet
         open={bringOpen}

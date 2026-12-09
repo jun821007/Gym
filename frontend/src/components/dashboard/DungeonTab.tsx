@@ -425,22 +425,29 @@ export function DungeonTab({
 
   async function collectSettlementDay(s: DailyWorkoutSettlement) {
     if (!onSaveFavoriteWorkout) return;
+    // 訓練日順序：先做的在前（loggedAt 由舊到新）。清單／結算常用新到舊，收藏不可照抄倒序。
+    const dayWorkoutsAsc = workouts
+      .filter((w) => isSameDateKey(w.logDate, s.logDate))
+      .slice()
+      .sort(
+        (a, b) =>
+          new Date(a.loggedAt).getTime() - new Date(b.loggedAt).getTime(),
+      );
+
     const dayLogs =
-      s.manualLogs?.length > 0
-        ? s.manualLogs
-        : workouts
-            .filter((w) => isSameDateKey(w.logDate, s.logDate))
-            .map((w) => ({
-              exerciseName: w.exerciseName,
-              weightKg: w.weightKg,
-              reps: w.reps,
-              sets: w.sets,
-              setLines: w.setDetails?.map((d) => ({
-                weightKg: d.weightKg ?? w.weightKg,
-                reps: d.reps,
-              })),
-              loadType: w.loadType,
-            }));
+      dayWorkoutsAsc.length > 0
+        ? dayWorkoutsAsc.map((w) => ({
+            exerciseName: w.exerciseName,
+            weightKg: w.weightKg,
+            reps: w.reps,
+            sets: w.sets,
+            setLines: w.setDetails?.map((d) => ({
+              weightKg: d.weightKg ?? w.weightKg,
+              reps: d.reps,
+            })),
+            loadType: w.loadType,
+          }))
+        : [...(s.manualLogs ?? [])].reverse();
 
     if (dayLogs.length === 0) {
       alert("這天沒有訓練明細可收藏");

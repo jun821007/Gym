@@ -11,6 +11,7 @@ interface AppBottomBarProps {
   onChange: (tab: TabId) => void;
   swipeTabsEnabled: boolean;
   onSwipeTabsEnabledChange: (enabled: boolean) => void;
+  onSignOut?: () => void | Promise<void>;
 }
 
 export function AppBottomBar({
@@ -18,6 +19,7 @@ export function AppBottomBar({
   onChange,
   swipeTabsEnabled,
   onSwipeTabsEnabledChange,
+  onSignOut,
 }: AppBottomBarProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -27,7 +29,7 @@ export function AppBottomBar({
   const bar = (
     <footer className="app-bottom-bar">
       {settingsOpen && (
-        <div className="app-bottom-bar-settings">
+        <div className="app-bottom-bar-settings space-y-3">
           <label className="flex items-center justify-between gap-3 text-sm text-text">
             <span>左右滑動切換頁面</span>
             <button
@@ -48,6 +50,15 @@ export function AppBottomBar({
               />
             </button>
           </label>
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={() => void onSignOut()}
+              className="min-h-[40px] w-full rounded-xl border border-border bg-bg-app text-sm font-semibold text-text-muted"
+            >
+              登出
+            </button>
+          )}
         </div>
       )}
 
