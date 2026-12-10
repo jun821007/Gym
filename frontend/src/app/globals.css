@@ -96,9 +96,13 @@ body {
 .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-  min-height: -webkit-fill-available;
+  /*
+    iOS 主畫面 App：整頁剛好一屏、不能滑動時，fixed 底欄會比實際底部高一截
+    （地下城沒帶入動作時內容短 → 底欄變高；內容長的頁就正常）。
+    多給 2px 讓整頁永遠可滑動，三頁底欄行為一致。
+  */
+  min-height: calc(100vh + 2px);
+  min-height: calc(100dvh + 2px);
   padding-top: var(--safe-top);
   background: var(--bg-app);
 }
