@@ -66,8 +66,8 @@
 }
 
 /*
-  html/body 維持「勇者資訊／食堂」那套（勿 overflow:hidden，否則底欄變高）。
-  只把 .app-shell 關在一屏內，避免地下城短頁把整頁／body 撐出假留白。
+  撤銷「全面檢查」時的 100dvh 鎖定：那會讓勇者資訊／食堂本來正常的底欄變高。
+  地下城假留白靠 .app-scroll display:block（勿 flex）處理，不要動全域 shell。
 */
 html {
   height: -webkit-fill-available;
@@ -96,22 +96,17 @@ body {
 .app-shell {
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
-  height: 100vh;
-  height: 100dvh;
-  height: -webkit-fill-available;
-  max-height: 100vh;
-  max-height: 100dvh;
-  max-height: -webkit-fill-available;
-  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
   padding-top: var(--safe-top);
   background: var(--bg-app);
 }
 
 .app-scroll {
-  /* block：勿 flex column；basis 0：高度吃剩餘一屏，內容只在內部捲 */
+  /* 地下城專用防護：勿 flex column，否則短頁 flex-1/mt-auto 會假留白 */
   display: block;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 0;
   width: 100%;
   overflow-y: auto;
